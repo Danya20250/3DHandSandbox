@@ -7,6 +7,11 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --accent: #9ab88a;
+            --accent-bg: rgba(26, 33, 25, 0.78);
+            --accent-border: rgba(154, 184, 138, 0.45);
+        }
         * {
             box-sizing: border-box;
             user-select: none;
@@ -28,6 +33,16 @@
             height: 100%;
         }
 
+        /* Мягкая виньетка */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            background: radial-gradient(ellipse at center, transparent 58%, rgba(15, 18, 24, 0.38) 100%);
+        }
+
         /* HUD */
         .hud {
             position: fixed;
@@ -44,28 +59,31 @@
             gap: 8px;
         }
         .stat-pill {
-            background: rgba(28, 32, 36, 0.72);
+            background: var(--accent-bg);
             backdrop-filter: blur(8px);
-            color: #e2e6e8;
-            padding: 8px 14px;
+            color: var(--accent);
+            padding: 8px 13px;
             border-radius: 12px;
             font-size: 14px;
             font-weight: 700;
-            border: 1px solid rgba(226, 230, 232, 0.16);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+            border: 1px solid var(--accent-border);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
             display: flex;
             align-items: center;
             gap: 8px;
         }
+        .stat-pill svg, .icon-btn svg, .action-btn svg {
+            display: block;
+            flex-shrink: 0;
+            stroke: currentColor;
+            fill: none;
+        }
         .stat-pill span.val {
-            color: #d6c292;
-            font-size: 15px;
+            color: #eef2ee;
+            font-size: 16px;
         }
-        .stat-pill.pink span.val {
-            color: #c98f9e;
-        }
-        .stat-pill.red span.val {
-            color: #c47676;
+        .stat-pill.pink span.val, .stat-pill.red span.val, .stat-pill.hp span.val {
+            color: var(--accent);
         }
 
         .hud-top-right {
@@ -196,44 +214,84 @@
         }
         .action-buttons {
             position: absolute;
-            bottom: 24px;
-            right: 22px;
-            display: flex;
-            flex-direction: column;
+            bottom: 22px;
+            right: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, 58px);
             gap: 12px;
             pointer-events: auto;
+            z-index: 20;
         }
         .action-btn {
-            border: 2px solid rgba(226, 230, 232, 0.45);
-            border-radius: 999px;
-            padding: 15px 22px;
-            font-family: inherit;
-            font-size: 15px;
-            font-weight: 800;
-            color: #e2e6e8;
+            width: 58px;
+            height: 58px;
+            border: 2px solid var(--accent-border);
+            border-radius: 50%;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--accent-bg);
+            color: var(--accent);
             cursor: pointer;
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
             transition: transform 0.08s, filter 0.1s;
-            min-width: 126px;
+            backdrop-filter: blur(6px);
+            touch-action: manipulation;
         }
         .action-btn:active {
-            transform: scale(0.92);
-            filter: brightness(1.08);
-        }
-        .action-btn#btn-pet {
-            background: rgba(122, 134, 145, 0.88);
-        }
-        #btn-robec {
-            background: rgba(154, 102, 117, 0.88);
+            transform: scale(0.9);
+            filter: brightness(1.18);
         }
         #btn-hammer {
-            background: rgba(132, 108, 74, 0.88);
-            opacity: 0.48;
+            opacity: 0.45;
         }
         #btn-hammer.ready {
             opacity: 1;
-            border-color: rgba(214, 194, 146, 0.8);
+            border-color: var(--accent);
         }
+
+        /* Экран смерти */
+        #death-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(18, 10, 12, 0.88);
+            backdrop-filter: blur(6px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #f0e6e6;
+            text-align: center;
+            padding: 20px;
+        }
+        #death-overlay h2 {
+            margin: 0 0 10px 0;
+            font-size: 42px;
+            font-weight: 900;
+            color: #e06c75;
+            letter-spacing: 1px;
+        }
+        #death-overlay p {
+            margin: 0 0 22px 0;
+            font-size: 15px;
+            color: #c2b4b4;
+        }
+        #respawn-btn {
+            border: 1px solid var(--accent-border);
+            border-radius: 14px;
+            padding: 14px 36px;
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 800;
+            color: #fff;
+            background: var(--accent);
+            color: #161a16;
+            cursor: pointer;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+        }
+        #respawn-btn:active { transform: scale(0.96); }
 
         /* Start overlay */
         #start-overlay {
@@ -553,20 +611,27 @@
 
 <div class="hud">
     <div class="hud-top-left">
-        <div class="stat-pill pink">🧤 Испугано: <span class="val" id="stat-scared">0</span></div>
-        <div class="stat-pill red">💥 Повержено: <span class="val" id="stat-ko">0</span></div>
-        <div class="stat-pill">🪓 Топор: <span class="val" id="stat-hammer">Не найден</span></div>
-        <div class="stat-pill">📍 Локация: <span class="val" id="stat-zone">Парк</span></div>
-        <div class="stat-pill hp hidden" id="hp-pill">❤️ HP: <span class="val" id="stat-hp">100</span></div>
+        <div class="stat-pill pink">
+            <svg width="20" height="20" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7v4a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V9a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="10" r="1"/><path d="M9 19v3M15 19v3"/></svg>
+            <span class="val" id="stat-scared">0</span>
+        </div>
+        <div class="stat-pill red">
+            <svg width="20" height="20" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 9 22 9 16 14 18 22 12 17 6 22 8 14 2 9 9 9 12 2"/></svg>
+            <span class="val" id="stat-ko">0</span>
+        </div>
+        <div class="stat-pill hp hidden" id="hp-pill">
+            <svg width="20" height="20" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.3l7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            <span class="val" id="stat-hp">100</span>
+        </div>
     </div>
 
     <div class="hud-top-right">
         <div class="top-btns">
-            <button class="icon-btn" id="btn-sound" title="Звук">🔊 Звук</button>
-            <button class="icon-btn" id="btn-toggle-mobile" title="Показать/скрыть джойстик">📱</button>
-            <button class="icon-btn" id="btn-reset" title="Сброс">🔄 Сброс</button>
+            <button class="icon-btn" id="btn-sound" title="Звук"><svg width="18" height="18" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+            <button class="icon-btn" id="btn-toggle-mobile" title="Джойстик"><svg width="18" height="18" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="18" r="1"/></svg></button>
+            <button class="icon-btn" id="btn-reset" title="Сброс"><svg width="18" height="18" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg></button>
         </div>
-        <div class="pc-hint" id="pc-hint">WASD • Мышь • F / Пробел — халат • R — погладить • H — лечиться • ЛКМ — топор • E — взять/угнать бусик</div>
+        <div class="pc-hint" id="pc-hint">WASD • Мышь • F / Пробел — халат • R — прыжок • H — лечиться • ЛКМ — топор • E — взять/угнать бусик</div>
     </div>
 
     <div class="crosshair"></div>
@@ -577,11 +642,18 @@
     <div id="joystick-zone"><div id="joystick-knob"></div></div>
     <div id="look-zone"></div>
     <div class="action-buttons">
-        <button class="action-btn" id="btn-robec">🧤 ХАЛАТ</button>
-        <button class="action-btn" id="btn-pet">🤏 ПОДБОРОДОК</button>
-        <button class="action-btn" id="btn-heal">💚 +HP</button>
-        <button class="action-btn" id="btn-hammer">🪓 ТОПОР</button>
+        <button class="action-btn" id="btn-robec" aria-label="Халат"><svg width="26" height="26" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l5-2 3 5 3-5 5 2-2 18h-4l-2-9-2 9H6L4 4z"/></svg></button>
+        <button class="action-btn" id="btn-jump" aria-label="Прыжок"><svg width="26" height="26" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
+        <button class="action-btn" id="btn-heal" aria-label="Лечиться"><svg width="26" height="26" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="action-btn" id="btn-hammer" aria-label="Топор"><svg width="26" height="26" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-4 2-6-6 4-2z"/><path d="M12 10L4 20"/></svg></button>
     </div>
+</div>
+
+<!-- Экран смерти -->
+<div id="death-overlay" class="hidden">
+    <h2>ВЫ ПОГИБЛИ</h2>
+    <p id="death-stats">Испугано: 0 • Повержено: 0</p>
+    <button id="respawn-btn">ВОЗРОЖДЕНИЕ</button>
 </div>
 
 <!-- Мини-игра вырывания из рук ТЦК -->
@@ -788,7 +860,7 @@
     renderer.toneMappingExposure = 1.12;
     renderer.outputEncoding = THREE.sRGBEncoding;
 
-    const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
+    const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy() || 1);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xcab69f);
@@ -822,9 +894,24 @@
             uniform float offset;
             uniform float exponent;
             varying vec3 vWorldPosition;
+            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float noise(vec2 p) {
+                vec2 i = floor(p), f = fract(p);
+                f = f * f * (3.0 - 2.0 * f);
+                return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                           mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+            }
             void main() {
                 float h = normalize(vWorldPosition + vec3(0.0, offset, 0.0)).y;
-                gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
+                vec3 dir = normalize(vWorldPosition);
+                vec3 col = mix(bottomColor, topColor, pow(max(h, 0.0), exponent));
+                vec2 uv = dir.xz / (abs(dir.y) + 0.25) * 2.2;
+                float n = noise(uv) * 0.55 + noise(uv * 2.3) * 0.3 + noise(uv * 5.1) * 0.15;
+                float cloud = smoothstep(0.52, 0.78, n) * smoothstep(0.02, 0.25, dir.y);
+                col = mix(col, vec3(1.0, 0.95, 0.9), cloud * 0.75);
+                float sun = max(dot(dir, normalize(vec3(55.0, 48.0, 35.0))), 0.0);
+                col += vec3(1.0, 0.82, 0.55) * (pow(sun, 900.0) + pow(sun, 12.0) * 0.22);
+                gl_FragColor = vec4(col, 1.0);
             }
         `,
         side: THREE.BackSide,
@@ -840,8 +927,8 @@
     const sunLight = new THREE.DirectionalLight(0xffdfb0, 1.65);
     sunLight.position.set(55, 48, 35);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.mapSize.width = isTouchDevice ? 2048 : 4096;
+    sunLight.shadow.mapSize.height = isTouchDevice ? 2048 : 4096;
     sunLight.shadow.bias = -0.0005;
     sunLight.shadow.normalBias = 0.025;
     sunLight.shadow.camera.near = 10;
@@ -1055,52 +1142,17 @@
         ctx.roundRect(74, 124, 108, (isCopycat || isFemale) ? 164 : 122, 22);
         ctx.fill(); ctx.stroke();
 
-        // Комедийная ответочка от женщины (1 из 10): раскрывает халат и показывает 2 бежевых арбуза
-        if (isFemale && pose === 'counter') {
-            ctx.fillStyle = '#4f5d6b';
-            ctx.strokeStyle = '#1c1f24';
-            ctx.lineWidth = 6;
-            ctx.beginPath(); ctx.moveTo(128, 130); ctx.lineTo(36, 294); ctx.lineTo(84, 294); ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(128, 130); ctx.lineTo(220, 294); ctx.lineTo(172, 294); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-            // 2 литеральных бежевых арбуза на груди (с лёгкими полосками)
-            [102, 154].forEach(cx => {
-                ctx.fillStyle = '#e6cfb1';
-                ctx.strokeStyle = '#5c4632';
-                ctx.lineWidth = 5;
-                ctx.beginPath();
-                ctx.arc(cx, 178, 28, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.strokeStyle = '#bfa07a';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.arc(cx, 178, 18, -0.8, 0.8);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.arc(cx, 178, 18, Math.PI - 0.8, Math.PI + 0.8);
-                ctx.stroke();
-
-                // Хвостик арбуза
-                ctx.fillStyle = '#6c7a49';
-                ctx.beginPath();
-                ctx.arc(cx, 152, 4, 0, Math.PI * 2);
-                ctx.fill();
-            });
-        }
-
         // Если это второй человечек в халате с раскрытием
         if (isCopycat) {
             ctx.fillStyle = '#3b4752';
             ctx.fillRect(118, 126, 20, 164);
-            if (pose === 'robe' || pose === 'pet') {
+            if (pose === 'robe') {
                 // Раскрытые полы
                 ctx.fillStyle = '#485866';
                 ctx.beginPath(); ctx.moveTo(128, 132); ctx.lineTo(44, 294); ctx.lineTo(86, 294); ctx.closePath(); ctx.fill(); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(128, 132); ctx.lineTo(212, 294); ctx.lineTo(170, 294); ctx.closePath(); ctx.fill(); ctx.stroke();
                 // 2D колбаска с розовым наконечником
-                const ext = pose === 'pet' ? 38 : 18;
+                const ext = 18;
                 ctx.fillStyle = '#e6c0a8';
                 ctx.beginPath(); ctx.roundRect(108, 182 - ext * 0.4, 40, 74 + ext, 20); ctx.fill(); ctx.stroke();
                 ctx.fillStyle = '#ff69a3';
@@ -1108,7 +1160,7 @@
             }
         }
 
-        // Значок ТЦК и всегда торчащая 2D-колбаска с розовым наконечником
+        // Значок ТЦК (без колбаски!)
         if (isTck) {
             ctx.fillStyle = '#e6d8a2';
             ctx.fillRect(88, 146, 28, 14);
@@ -1116,21 +1168,6 @@
             ctx.font = 'bold 10px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('ТЦК', 102, 156);
-
-            // Колбаска всегда торчит спереди
-            ctx.lineWidth = 6;
-            ctx.strokeStyle = '#1c1f24';
-            ctx.fillStyle = '#e6c0a8';
-            ctx.beginPath();
-            ctx.roundRect(108, 178, 40, 86, 20);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#ff69a3';
-            ctx.beginPath();
-            ctx.arc(128, 180, 22, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
         }
 
         // Голова
@@ -1810,7 +1847,6 @@
         const g = new THREE.Group();
         const texNormal = makeCharSpriteTexture({ shirt: '#5a6b78', pants: '#3b4248', skin: '#e6c2a8', hair: '#2f241d', pose: 'normal', isCopycat: true });
         const texRobe = makeCharSpriteTexture({ shirt: '#5a6b78', pants: '#3b4248', skin: '#e6c2a8', hair: '#2f241d', pose: 'robe', isCopycat: true });
-        const texPet = makeCharSpriteTexture({ shirt: '#5a6b78', pants: '#3b4248', skin: '#e6c2a8', hair: '#2f241d', pose: 'pet', isCopycat: true });
 
         const spriteMat = new THREE.SpriteMaterial({ map: texNormal, transparent: true });
         const sprite = new THREE.Sprite(spriteMat);
@@ -1830,12 +1866,11 @@
 
         return {
             mesh: g, sprite, spriteMat,
-            textures: { normal: texNormal, robe: texRobe, pet: texPet },
+            textures: { normal: texNormal, robe: texRobe, },
             currentPose: 'normal',
             flapL: dummy, flapR: dummy, thirdArm: dummy, armL: dummy, armR: dummy, legL: dummy, legR: dummy,
             bobPhase: 0,
             robeTimer: 0,
-            petTimer: 0,
             swingTimer: 0,
             // ИИ-состояние
             state: 'wander', // 'wander' | 'chase' | 'act'
@@ -1867,8 +1902,7 @@
             normal: makeCharSpriteTexture({ ...opts, pose: 'normal' }),
             stunned: makeCharSpriteTexture({ ...opts, pose: 'stunned' }),
             scared: makeCharSpriteTexture({ ...opts, pose: 'scared' }),
-            kneel: makeCharSpriteTexture({ ...opts, pose: 'kneel' }),
-            counter: makeCharSpriteTexture({ ...opts, pose: 'counter' })
+            kneel: makeCharSpriteTexture({ ...opts, pose: 'kneel' })
         };
 
         const spriteMat = new THREE.SpriteMaterial({ map: textures.normal, transparent: true });
@@ -2039,6 +2073,54 @@
     const escBarFillEl = document.getElementById('esc-bar-fill');
     const rideOverlayEl = document.getElementById('ride-overlay');
     const rideBarFillEl = document.getElementById('ride-bar-fill');
+    const deathOverlayEl = document.getElementById('death-overlay');
+    const deathStatsEl = document.getElementById('death-stats');
+    let isDead = false;
+    let tckRespawnTimer = 0;
+
+    function applyZoneTheme(zone) {
+        const root = document.documentElement.style;
+        if (zone === 'war') {
+            root.setProperty('--accent', '#c4a874');
+            root.setProperty('--accent-bg', 'rgba(34, 30, 22, 0.8)');
+            root.setProperty('--accent-border', 'rgba(196, 168, 116, 0.5)');
+        } else if (zone === 'whitehouse') {
+            root.setProperty('--accent', '#7ab8e8');
+            root.setProperty('--accent-bg', 'rgba(20, 32, 46, 0.8)');
+            root.setProperty('--accent-border', 'rgba(122, 184, 232, 0.5)');
+        } else {
+            root.setProperty('--accent', '#9ab88a');
+            root.setProperty('--accent-bg', 'rgba(26, 33, 25, 0.78)');
+            root.setProperty('--accent-border', 'rgba(154, 184, 138, 0.45)');
+        }
+    }
+
+    function triggerDeath() {
+        if (isDead) return;
+        isDead = true;
+        captureState = 'none';
+        escapeOverlayEl.classList.add('hidden');
+        rideOverlayEl.classList.add('hidden');
+        if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+        deathStatsEl.textContent = `Испугано: ${scaredTotal} • Повержено: ${koTotal}`;
+        deathOverlayEl.classList.remove('hidden');
+    }
+
+    function respawnPlayer() {
+        isDead = false;
+        playerHP = 100;
+        grabImmunity = 2.0;
+        deathOverlayEl.classList.add('hidden');
+        if (currentZone === 'war') {
+            playerPos.set(0, 1.75, 16);
+        } else if (currentZone === 'whitehouse') {
+            playerPos.set(0, 1.75, 20);
+        } else {
+            playerPos.set(0, 1.75, 18);
+        }
+        updateHUD();
+        if (!isTouchDevice) canvas.requestPointerLock?.();
+    }
 
     // -----------------------------------------
     // 6б. Бусик ТЦК, тцкшники и мини-игра вырывания
@@ -2150,7 +2232,8 @@
             textures: { normal: texNormal, stunned: texStunned },
             currentPose: 'normal',
             head: dummy, armL: dummy, armR: dummy, legL: dummy, legR: dummy,
-            state: 'chase', // 'chase' | 'stunned'
+            sColor: 0x4b5741, pColor: 0x31382c, skColor: 0xe6be9e,
+            state: 'chase', // 'chase' | 'stunned' | 'dead'
             timer: 0,
             speed: 5.0 + Math.random() * 0.7,
             bobPhase: Math.random() * Math.PI * 2
@@ -2168,12 +2251,20 @@
     }
 
     function spawnTckOfficers() {
-        for (let i = 0; i < 3; i++) {
-            const ox = tckVan.position.x + 2.4 + i * 0.9;
-            const oz = tckVan.position.z + (i - 1) * 1.4;
+        for (let i = 0; i < 5; i++) {
+            const ox = tckVan.position.x + 2.4 + (i % 3) * 0.9;
+            const oz = tckVan.position.z + (i - 2) * 1.1;
             tckOfficers.push(createTckOfficer(ox, oz));
         }
         showPopup(tckVan.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 'ТЦК НА ОХОТЕ!', true);
+    }
+
+    // Отпустить игрока (захватчик убит или вырвались)
+    function releaseGrab() {
+        captureState = 'none';
+        dragOfficer = null;
+        grabImmunity = 2.0;
+        escapeOverlayEl.classList.add('hidden');
     }
 
     function mashEscape() {
@@ -2209,6 +2300,7 @@
         parkGroup.visible = false;
         warGroup.visible = true;
         whitehouseGroup.visible = false;
+        applyZoneTheme('war');
         colliders = warColliders;
         scene.background.setHex(0x8a918b);
         scene.fog.color.setHex(0x8c928c);
@@ -2247,7 +2339,7 @@
         fpRifleEl.classList.remove('hidden');
         btnHealMobile.classList.remove('hidden');
         viewHammer.visible = false;
-        pcHintEl.textContent = 'WASD • Мышь • ЛКМ — ружьё • H — лечиться (+HP) • F — халат • R — погладить';
+        pcHintEl.textContent = 'WASD • Мышь • ЛКМ — ружьё • R — прыжок • H — лечиться (+HP) • F — халат';
 
         showPopup(playerPos.clone().add(new THREE.Vector3(0, -1.0, 0)), 'ПРИЕХАЛИ! ВЫДАЛИ РУЖЬЁ!');
         updateHUD();
@@ -2281,6 +2373,7 @@
         parkGroup.visible = false;
         warGroup.visible = false;
         whitehouseGroup.visible = true;
+        applyZoneTheme('whitehouse');
         colliders = whitehouseColliders;
         scene.background.setHex(0x8ec3eb);
         scene.fog.color.setHex(0xcbe4f5);
@@ -2302,7 +2395,7 @@
         copycat.mesh.position.set(4, 0, 18);
         copycat.state = 'wander';
         copycat.targetNpc = null;
-        pcHintEl.textContent = 'WASD • Мышь • F / Пробел — халат • R — погладить • H — лечиться (пугает!) • ЛКМ — топор';
+        pcHintEl.textContent = 'WASD • Мышь • F / Пробел — халат • R — прыжок • H — лечиться (пугает!) • ЛКМ — топор';
 
         showPopup(playerPos.clone().add(new THREE.Vector3(0, -1.0, 0)), '🇺🇸 ДОБРО ПОЖАЛОВАТЬ В БЕЛЫЙ ДОМ!');
         updateHUD();
@@ -2318,7 +2411,7 @@
         fpRifleEl.classList.add('hidden');
         fpHandEl.style.bottom = '-240px';
         if (hasHammer) viewHammer.visible = true;
-        pcHintEl.textContent = 'WASD • Мышь • F / Пробел — халат • R — погладить • H — лечиться • E — взять/угнать бусик';
+        pcHintEl.textContent = 'WASD • Мышь • F / Пробел — халат • R — прыжок • H — лечиться • E — взять/угнать бусик';
 
         tracerList.forEach(tr => scene.remove(tr.line));
         tracerList.length = 0;
@@ -2326,6 +2419,9 @@
         parkGroup.visible = true;
         warGroup.visible = false;
         whitehouseGroup.visible = false;
+        applyZoneTheme('park');
+        isDead = false;
+        deathOverlayEl.classList.add('hidden');
         colliders = parkColliders;
         scene.background.setHex(0xcab69f);
         scene.fog.color.setHex(0xd8c3a5);
@@ -2424,24 +2520,29 @@
     function updateHUD() {
         statScaredEl.textContent = scaredTotal;
         statKoEl.textContent = koTotal;
-        statZoneEl.textContent = currentZone === 'war' ? 'Фронт' : (currentZone === 'whitehouse' ? 'Белый дом 🇺🇸' : 'Парк');
+        if (statZoneEl) statZoneEl.textContent = currentZone === 'war' ? 'Фронт' : (currentZone === 'whitehouse' ? 'Белый дом 🇺🇸' : 'Парк');
         statHpEl.textContent = Math.max(0, Math.round(playerHP));
-        if (hasRifle) {
-            statHammerEl.textContent = 'Ружьё!';
-            btnHammerMobile.classList.add('ready');
-        } else if (hasHammer) {
-            statHammerEl.textContent = 'В руке!';
+        if (hasRifle || hasHammer) {
             btnHammerMobile.classList.add('ready');
         } else {
-            const dist = Math.round(playerPos.distanceTo(HAMMER_POS));
-            statHammerEl.textContent = currentZone === 'war' ? `На базе (${dist}м)` : `В парке (${dist}м)`;
             btnHammerMobile.classList.remove('ready');
+        }
+        if (statHammerEl) {
+            statHammerEl.textContent = hasRifle ? 'Ружьё!' : (hasHammer ? 'В руке!' : `${Math.round(playerPos.distanceTo(HAMMER_POS))}м`);
         }
     }
 
     // Анимация раскрытия халата (3-я рука с розовым наконечником)
     let robeTimer = 0;
-    let petTimer = 0;
+    // Прыжок (меняет только высоту камеры)
+    let jumpY = 0;
+    let jumpVel = 0;
+    function triggerJump() {
+        if (!gameStarted || jumpY > 0 || captureState !== 'none') return;
+        jumpVel = 6.5;
+        jumpY = 0.001;
+    }
+
     function triggerRobePrank() {
         if (!gameStarted || robeTimer > 0.25) return;
         initAudio();
@@ -2458,17 +2559,7 @@
             if (dist < 14) {
                 toNpc.normalize();
                 if (forward.dot(toNpc) > 0.15 || dist < 4.5) {
-                    if (npc.isFemale && Math.random() < 0.1) {
-                        // 1 из 10 женщин открывает свой халат и показывает 2 бежевых арбуза!
-                        npc.state = 'counter';
-                        npc.timer = 2.8;
-                        npc.dir = Math.atan2(-toNpc.x, -toNpc.z);
-                        if (!npc.scaredCounted) {
-                            npc.scaredCounted = true;
-                            scaredTotal++;
-                        }
-                        showPopup(npc.mesh.position, 'ОТВЕТОЧКА! 2 АРБУЗА!');
-                    } else {
+                    {
                         npc.state = 'stunned';
                         npc.timer = 1.0 + Math.random(); // зависает на 1-2 сек от удивления
                         npc.fleeDir = Math.atan2(toNpc.x, toNpc.z);
@@ -2499,44 +2590,6 @@
         updateHUD();
     }
 
-    // Анимация поглаживания подбородка (R) — люди садятся на колени
-    function triggerChinPet() {
-        if (!gameStarted || petTimer > 0.15) return;
-        initAudio();
-        petTimer = 1.1;
-        robeTimer = 0;
-        playBoing();
-
-        const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, yaw, 0));
-        let targetNpc = null;
-        let bestDist = 5.5;
-        npcList.forEach(npc => {
-            if (npc.state === 'dead') return;
-            const toNpc = npc.mesh.position.clone().sub(playerPos);
-            toNpc.y = 0;
-            const dist = toNpc.length();
-            if (dist < bestDist) {
-                const dir = toNpc.clone().normalize();
-                if (forward.dot(dir) > 0.25 || dist < 2.4) {
-                    bestDist = dist;
-                    targetNpc = npc;
-                }
-            }
-        });
-
-        if (targetNpc) {
-            targetNpc.state = 'kneel';
-            targetNpc.timer = 5.5;
-            targetNpc.dir = Math.atan2(playerPos.x - targetNpc.mesh.position.x, playerPos.z - targetNpc.mesh.position.z);
-            if (!targetNpc.scaredCounted) {
-                targetNpc.scaredCounted = true;
-                scaredTotal++;
-                updateHUD();
-            }
-            showPopup(targetNpc.mesh.position, kneelPhrases[Math.floor(Math.random() * kneelPhrases.length)]);
-        }
-    }
-
     // Анимация удара молотком
     let swingTimer = 0;
     function triggerHammerSwing() {
@@ -2559,6 +2612,23 @@
                     koTotal++;
                     showPopup(npc.mesh.position, 'БДЫЩ!', true);
                     dismemberNPC(npc, toNpc);
+                }
+            }
+        });
+        // Можно убивать и ТЦКшников топором!
+        tckOfficers.forEach(o => {
+            if (o.state === 'dead') return;
+            const toO = o.mesh.position.clone().sub(playerPos);
+            toO.y = 0;
+            const dist = toO.length();
+            if (dist < 4.8) {
+                toO.normalize();
+                if (forward.dot(toO) > 0.25 || dist < 2.3) {
+                    hitSomething = true;
+                    koTotal++;
+                    if (o === dragOfficer) releaseGrab();
+                    showPopup(o.mesh.position, 'БДЫЩ!', true);
+                    dismemberNPC(o, toO);
                 }
             }
         });
@@ -2599,7 +2669,7 @@
         }
         if (e.code === 'KeyR') {
             e.preventDefault();
-            triggerChinPet();
+            triggerJump();
         }
         if (e.code === 'KeyH') {
             e.preventDefault();
@@ -2738,29 +2808,35 @@
     lookZone.addEventListener('touchend', endLook);
     lookZone.addEventListener('touchcancel', endLook);
 
-    // Кнопки действий (мобильные)
-    document.getElementById('btn-robec').addEventListener('click', (e) => {
-        e.preventDefault();
-        triggerRobePrank();
-    });
-    document.getElementById('btn-pet').addEventListener('click', (e) => {
-        e.preventDefault();
-        triggerChinPet();
-    });
-    document.getElementById('btn-heal').addEventListener('click', (e) => {
-        e.preventDefault();
-        triggerHeal();
-    });
-    document.getElementById('btn-hammer').addEventListener('click', (e) => {
-        e.preventDefault();
+    // Мультитач-привязка кнопок (работают одновременно с удержанием джойстика!)
+    function bindActionBtn(id, fn) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        let lastFire = 0;
+        const handler = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const nowT = performance.now();
+            if (nowT - lastFire < 80) return;
+            lastFire = nowT;
+            fn();
+        };
+        el.addEventListener('touchstart', handler, { passive: false });
+        el.addEventListener('click', handler);
+    }
+    bindActionBtn('btn-jump', triggerJump);
+    bindActionBtn('btn-robec', triggerRobePrank);
+    bindActionBtn('btn-heal', triggerHeal);
+    bindActionBtn('btn-hammer', () => {
         if (hasRifle) triggerRifleShot();
         else triggerHammerSwing();
     });
+    bindActionBtn('respawn-btn', respawnPlayer);
 
     // Кнопки верхнего меню
     document.getElementById('btn-sound').addEventListener('click', (e) => {
         soundMuted = !soundMuted;
-        e.currentTarget.textContent = soundMuted ? '🔇 Тихо' : '🔊 Звук';
+        e.currentTarget.style.opacity = soundMuted ? '0.45' : '1';
     });
 
     function resetGame() {
@@ -2774,7 +2850,7 @@
         hpPillEl.classList.add('hidden');
         fpRifleEl.classList.add('hidden');
         fpHandEl.style.bottom = '-240px';
-        pcHintEl.textContent = 'WASD • Мышь • F / Пробел — халат • R — погладить • H — лечиться • E — взять/угнать бусик';
+        pcHintEl.textContent = 'WASD • Мышь • F / Пробел — халат • R — прыжок • H — лечиться • E — взять/угнать бусик';
         tracerList.forEach(tr => scene.remove(tr.line));
         tracerList.length = 0;
         currentZone = 'park';
@@ -2782,6 +2858,9 @@
         parkGroup.visible = true;
         warGroup.visible = false;
         whitehouseGroup.visible = false;
+        applyZoneTheme('park');
+        isDead = false;
+        deathOverlayEl.classList.add('hidden');
         colliders = parkColliders;
         scene.background.setHex(0xcab69f);
         scene.fog.color.setHex(0xd8c3a5);
@@ -2804,11 +2883,9 @@
         yaw = 0;
         pitch = 0;
         robeTimer = 0;
-        petTimer = 0;
         swingTimer = 0;
         copycat.mesh.position.set(2.8, 0, 15.5);
         copycat.robeTimer = 0;
-        copycat.petTimer = 0;
         copycat.swingTimer = 0;
         copycat.state = 'wander';
         copycat.dir = Math.random() * Math.PI * 2;
@@ -2828,9 +2905,21 @@
     }
     document.getElementById('btn-reset').addEventListener('click', resetGame);
 
+    // Полноэкранный режим (с запасными вариантами для старых браузеров)
+    function enterFullscreen() {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+        if (!req) return;
+        try {
+            const p = req.call(el);
+            if (p && p.catch) p.catch(() => {});
+        } catch (e) { /* браузер не разрешил — игра работает и без него */ }
+    }
+
     // Старт игры
     document.getElementById('play-btn').addEventListener('click', () => {
         initAudio();
+        enterFullscreen();
         document.getElementById('start-overlay').classList.add('hidden');
         gameStarted = true;
         updateHUD();
@@ -2866,8 +2955,12 @@
         }
 
         // Движение игрока / захват / поездка в бусике
-        if (gameStarted) {
+        if (!isDead && gameStarted) {
             grabImmunity = Math.max(0, grabImmunity - dt);
+
+            if (captureState === 'grabbed' && (!dragOfficer || dragOfficer.state === 'dead')) {
+                releaseGrab();
+            }
 
             if (captureState === 'riding') {
                 rideTimer -= dt;
@@ -2943,7 +3036,11 @@
 
                 // Лёгкая качка камеры при ходьбе
                 const bob = len > 0.1 ? Math.sin(now * 0.012) * 0.06 : 0;
-                camera.position.set(playerPos.x, playerPos.y + bob, playerPos.z);
+                if (jumpY > 0) {
+                    jumpVel -= 18 * dt;
+                    jumpY = Math.max(0, jumpY + jumpVel * dt);
+                }
+                camera.position.set(playerPos.x, playerPos.y + bob + jumpY, playerPos.z);
                 camera.rotation.set(pitch, yaw, 0);
 
                 if (!hasHammer) updateHUD();
@@ -2977,7 +3074,23 @@
                     beaconBlue.visible = !flash;
                 }
 
+                // Всегда поддерживаем 5 живых ТЦКшников — из бусика вылезают новые
+                if (tckState === 'active' && tckVan.visible) {
+                    const aliveTck = tckOfficers.filter(o => o.state !== 'dead').length;
+                    if (aliveTck < 5) {
+                        tckRespawnTimer += dt;
+                        if (tckRespawnTimer >= 1.0) {
+                            tckRespawnTimer = 0;
+                            tckOfficers.push(createTckOfficer(tckVan.position.x + 2.4, tckVan.position.z + (Math.random() - 0.5) * 1.6));
+                            showPopup(tckVan.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 'ВЫЛЕЗ НОВЫЙ ТЦК!');
+                        }
+                    } else {
+                        tckRespawnTimer = 0;
+                    }
+                }
+
                 tckOfficers.forEach(o => {
+                    if (o.state === 'dead') return;
                     if (o.state === 'stunned') {
                         o.timer -= dt;
                         o.armL.rotation.x = -0.7;
@@ -3010,7 +3123,7 @@
                         dragOfficer = o;
                         escBarFillEl.style.width = escapeProgress + '%';
                         escapeOverlayEl.classList.remove('hidden');
-                        showPopup(playerPos.clone().add(new THREE.Vector3(0, -1.0, 0)), 'СХВАТИЛИ! ГЛАДЯТ ПО ПОДБОРОДКУ!', true);
+                        showPopup(playerPos.clone().add(new THREE.Vector3(0, -1.0, 0)), 'СХВАТИЛИ!', true);
                     }
                 });
             }
@@ -3024,15 +3137,7 @@
         // Анимация 2D-халата по бокам, 2D-колбаски снизу и 2D-руки лечения (H работает везде и пугает людей!)
         const walkSway = gameStarted ? Math.sin(now * 0.008) * 6 : 0;
         const healingActive = gameStarted && captureState === 'none' && (keys['KeyH'] || healTimer > 0);
-        if (captureState === 'grabbed') {
-            // Когда ТЦК поймали — они сами гладят тебя 3-й рукой по подбородку!
-            const tckBackForth = Math.sin(now * 0.024) * 32;
-            fpRobeLeftEl.style.transform = `translateY(${walkSway * 0.6}px)`;
-            fpRobeRightEl.style.transform = `translateY(${-walkSway * 0.6}px)`;
-            fpSausageEl.style.bottom = `${-40 + tckBackForth}px`;
-            fpSausageEl.style.transform = `translateX(-50%) rotate(180deg) scale(1.05)`;
-            fpHandEl.style.bottom = `-240px`;
-        } else if (healingActive) {
+        if (healingActive) {
             if (!keys['KeyH']) healTimer = Math.max(0, healTimer - dt);
             hpPillEl.classList.remove('hidden');
             if (playerHP < 100) {
@@ -3071,15 +3176,6 @@
             fpSausageEl.style.transform = `translateX(-50%) scale(1.06)`;
             fpHandEl.style.bottom = `${110 + rub}px`;
             fpHandEl.style.transform = `translateX(-30%) rotate(${Math.sin(now * 0.018) * 10}deg)`;
-        } else if (petTimer > 0) {
-            petTimer = Math.max(0, petTimer - dt);
-            const t = Math.sin((petTimer / 1.1) * Math.PI);
-            const backForth = Math.sin(now * 0.022) * 34;
-            fpRobeLeftEl.style.transform = `translateX(${-110 * t}px) rotate(${-14 * t}deg)`;
-            fpRobeRightEl.style.transform = `translateX(${110 * t}px) rotate(${14 * t}deg)`;
-            fpSausageEl.style.bottom = `${-420 + 440 * t}px`;
-            fpSausageEl.style.transform = `translateX(-50%) scale(${1 + 0.14 * t + backForth * 0.003}) translateY(${-backForth * 0.6}px)`;
-            fpHandEl.style.bottom = `-240px`;
         } else if (robeTimer > 0) {
             robeTimer = Math.max(0, robeTimer - dt);
             const t = Math.sin((robeTimer / 0.85) * Math.PI);
@@ -3144,10 +3240,7 @@
                 updateHUD();
                 showPopup(playerPos.clone().add(new THREE.Vector3(0, -0.9, 0)), '-6 HP', true);
                 if (playerHP <= 0) {
-                    playerHP = 100;
-                    playerPos.set(0, 1.75, 16);
-                    updateHUD();
-                    showPopup(playerPos.clone().add(new THREE.Vector3(0, -0.9, 0)), 'ВОЗРОЖДЕНИЕ!');
+                    triggerDeath();
                 }
             }
         }
@@ -3167,6 +3260,7 @@
 
         // Обновление 2D-спрайта для тцкшников и парящих частиц атмосферы
         tckOfficers.forEach(o => {
+            if (o.state === 'dead') return;
             const wantPose = o.state === 'stunned' ? 'stunned' : 'normal';
             if (o.currentPose !== wantPose) {
                 o.currentPose = wantPose;
@@ -3184,7 +3278,7 @@
 
         let copyMoving = false;
         if (copycat.state === 'act') {
-            if (copycat.robeTimer <= 0 && copycat.petTimer <= 0) {
+            if (copycat.robeTimer <= 0) {
                 copycat.state = 'wander';
                 copycat.dir = Math.random() * Math.PI * 2;
                 copycat.stateTimer = 2.0 + Math.random() * 3.0;
@@ -3202,17 +3296,11 @@
                 const dist = Math.hypot(dx, dz);
                 copycat.dir = Math.atan2(dx, dz);
 
-                const triggerDist = copycat.desiredAction === 'pet' ? 2.4 : 5.8;
+                const triggerDist = 5.8;
                 if (dist <= triggerDist) {
                     copycat.state = 'act';
                     copycat.actionCooldown = 2.8 + Math.random() * 2.8;
-                    if (copycat.desiredAction === 'pet') {
-                        copycat.petTimer = 1.1;
-                        tgt.state = 'kneel';
-                        tgt.timer = 5.5;
-                        tgt.dir = Math.atan2(copycat.mesh.position.x - tgt.mesh.position.x, copycat.mesh.position.z - tgt.mesh.position.z);
-                        showPopup(tgt.mesh.position, kneelPhrases[Math.floor(Math.random() * kneelPhrases.length)]);
-                    } else {
+                    {
                         copycat.robeTimer = 0.85;
                         const cFwdX = Math.sin(copycat.dir);
                         const cFwdZ = Math.cos(copycat.dir);
@@ -3269,7 +3357,7 @@
                 });
                 if (bestNpc) {
                     copycat.targetNpc = bestNpc;
-                    copycat.desiredAction = Math.random() < 0.45 ? 'pet' : 'robe';
+                    copycat.desiredAction = 'robe';
                     copycat.state = 'chase';
                     copycat.stateTimer = 6.5;
                 }
@@ -3307,7 +3395,7 @@
         }
 
         // Обновляем 2D-спрайт второго человечка по его текущему действию
-        const copyWantPose = copycat.petTimer > 0 ? 'pet' : (copycat.robeTimer > 0 ? 'robe' : 'normal');
+        const copyWantPose = copycat.robeTimer > 0 ? 'robe' : 'normal';
         if (copycat.currentPose !== copyWantPose) {
             copycat.currentPose = copyWantPose;
             copycat.spriteMat.map = copycat.textures[copyWantPose];
@@ -3315,16 +3403,7 @@
         }
         copycat.sprite.position.y = 1.22 + (copyMoving ? Math.abs(Math.sin(copycat.bobPhase)) * 0.12 : 0);
 
-        if (copycat.petTimer > 0) {
-            copycat.petTimer = Math.max(0, copycat.petTimer - dt);
-            const t = Math.sin((copycat.petTimer / 1.1) * Math.PI);
-            const backForth = Math.sin(now * 0.022) * 0.24;
-            copycat.flapL.rotation.y = -1.1 * t;
-            copycat.flapR.rotation.y = 1.1 * t;
-            copycat.thirdArm.visible = true;
-            copycat.thirdArm.position.z = 0.18 + (0.3 + backForth) * t;
-            copycat.thirdArm.rotation.z = 0;
-        } else if (copycat.robeTimer > 0) {
+        if (copycat.robeTimer > 0) {
             copycat.robeTimer = Math.max(0, copycat.robeTimer - dt);
             const t = Math.sin((copycat.robeTimer / 0.85) * Math.PI);
             copycat.flapL.rotation.y = -1.1 * t;
