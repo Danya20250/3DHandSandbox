@@ -2109,7 +2109,7 @@
     function respawnPlayer() {
         isDead = false;
         playerHP = 100;
-        grabImmunity = 2.0;
+        grabImmunity = 25;
         deathOverlayEl.classList.add('hidden');
         if (currentZone === 'war') {
             playerPos.set(0, 1.75, 16);
@@ -2263,7 +2263,7 @@
     function releaseGrab() {
         captureState = 'none';
         dragOfficer = null;
-        grabImmunity = 2.0;
+        grabImmunity = 25;
         escapeOverlayEl.classList.add('hidden');
     }
 
@@ -2273,7 +2273,7 @@
         escBarFillEl.style.width = escapeProgress + '%';
         if (escapeProgress >= 100) {
             captureState = 'none';
-            grabImmunity = 2.8;
+            grabImmunity = 25;
             dragOfficer = null;
             escapeOverlayEl.classList.add('hidden');
             showPopup(playerPos.clone().add(new THREE.Vector3(0, -1.0, 0)), 'ВЫРВАЛСЯ!');
@@ -3079,7 +3079,7 @@
                     const aliveTck = tckOfficers.filter(o => o.state !== 'dead').length;
                     if (aliveTck < 5) {
                         tckRespawnTimer += dt;
-                        if (tckRespawnTimer >= 1.0) {
+                        if (tckRespawnTimer >= 25) {
                             tckRespawnTimer = 0;
                             tckOfficers.push(createTckOfficer(tckVan.position.x + 2.4, tckVan.position.z + (Math.random() - 0.5) * 1.6));
                             showPopup(tckVan.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 'ВЫЛЕЗ НОВЫЙ ТЦК!');
